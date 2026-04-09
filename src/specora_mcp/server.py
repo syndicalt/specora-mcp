@@ -196,7 +196,7 @@ def _generate(domain_path: str, output_path: str, targets: list[str] | None = No
     from forge.ir.compiler import Compiler, CompilationError
 
     if targets is None:
-        targets = ["fastapi-prod", "postgres", "docker", "tests", "nextjs"]
+        targets = ["fastapi-prod", "postgres", "docker", "tests", "nextjs", "migrations"]
 
     try:
         compiler = Compiler(contract_root=Path(domain_path))
