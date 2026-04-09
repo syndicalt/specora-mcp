@@ -20,26 +20,44 @@ pip install -e ".[dev]"
 
 ## Configure Claude Code
 
-Add to your Claude Code MCP settings:
+Add to `~/.claude.json` (global) or `.mcp.json` (per-project):
+
+**Global** (`~/.claude.json` — add the `mcpServers` key):
 
 ```json
 {
   "mcpServers": {
     "specora": {
-      "command": "specora-mcp",
+      "command": "python",
+      "args": ["-m", "specora_mcp.server"],
       "env": {}
     }
   }
 }
 ```
 
-Or with a custom contracts directory:
+**Per-project** (`.mcp.json` in your project root):
 
 ```json
 {
   "mcpServers": {
     "specora": {
-      "command": "specora-mcp",
+      "command": "python",
+      "args": ["-m", "specora_mcp.server"],
+      "env": {}
+    }
+  }
+}
+```
+
+With a custom contracts directory:
+
+```json
+{
+  "mcpServers": {
+    "specora": {
+      "command": "python",
+      "args": ["-m", "specora_mcp.server"],
       "env": {
         "SPECORA_CONTRACTS_DIR": "/path/to/your/contracts"
       }

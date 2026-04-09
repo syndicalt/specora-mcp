@@ -546,7 +546,7 @@ def specora_guide() -> str:
 
 def main():
     """Entry point for the MCP server."""
-    mcp.run()
+    mcp.run(transport="stdio")
 
 
 if __name__ == "__main__":
