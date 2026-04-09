@@ -1,0 +1,78 @@
+"""Tests for contract CRUD tools."""
+import pytest
+import yaml
+from pathlib import Path
+
+
+class TestListContracts:
+    def test_lists_contracts_in_domain(self, tmp_domain):
+        entities = tmp_domain / "entities"
+        entities.mkdir()
+        contract = {
+            "apiVersion": "specora.dev/v1",
+            "kind": "Entity",
+            "metadata": {"name": "task", "domain": "test", "description": "A task"},
+            "requires": [],
+            "spec": {"fields": {"title": {"type": "string", "required": True}}},
+        }
+        (entities / "task.contract.yaml").write_text(
+            yaml.dump(contract, default_flow_style=False), encoding="utf-8"
+        )
+        from specora_mcp.server import _list_contracts
+        result = _list_contracts(str(tmp_domain))
+        assert "task" in result
+        assert "Entity" in result
+
+
+class TestReadContract:
+    def test_reads_existing_contract(self, tmp_domain):
+        entities = tmp_domain / "entities"
+        entities.mkdir()
+        (entities / "task.contract.yaml").write_text(
+            "apiVersion: specora.dev/v1\nkind: Entity\n", encoding="utf-8"
+        )
+        from specora_mcp.server import _read_contract
+        result = _read_contract(str(tmp_domain), "entity", "task")
+        assert "specora.dev/v1" in result
+
+    def test_read_missing_contract(self, tmp_domain):
+        from specora_mcp.server import _read_contract
+        result = _read_contract(str(tmp_domain), "entity", "missing")
+        assert "not found" in result.lower()
+
+
+class TestAddEntity:
+    def test_creates_entity_route_page(self, tmp_domain):
+        from specora_mcp.server import _add_entity
+        result = _add_entity(
+            domain_path=str(tmp_domain),
+            name="customer",
+            domain="test",
+            description="A customer",
+            fields={"name": {"type": "string", "required": True}, "email": {"type": "email"}},
+        )
+        assert "customer" in result.lower()
+        assert (tmp_domain / "entities" / "customer.contract.yaml").exists()
+        assert (tmp_domain / "routes" / "customers.contract.yaml").exists()
+        assert (tmp_domain / "pages" / "customers.contract.yaml").exists()
+
+
+class TestAddWorkflow:
+    def test_creates_workflow(self, tmp_domain):
+        from specora_mcp.server import _add_workflow
+        result = _add_workflow(
+            domain_path=str(tmp_domain),
+            name="task_lifecycle",
+            domain="test",
+            data={
+                "initial": "open",
+                "states": {
+                    "open": {"label": "Open"},
+                    "closed": {"label": "Closed", "terminal": True},
+                },
+                "transitions": {"open": ["closed"]},
+                "description": "Task lifecycle",
+            },
+        )
+        assert "task_lifecycle" in result
+        assert (tmp_domain / "workflows" / "task_lifecycle.contract.yaml").exists()
