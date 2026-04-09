@@ -106,3 +106,50 @@ class TestAddWorkflow:
         )
         assert "task_lifecycle" in result
         assert (tmp_domain / "workflows" / "task_lifecycle.contract.yaml").exists()
+
+
+class TestEndToEnd:
+    def test_full_workflow(self, tmp_domain, tmp_path):
+        """Create domain, validate, compile, generate — full loop."""
+        from specora_mcp.server import (
+            _add_entity, _add_workflow, _validate, _compile, _generate,
+        )
+
+        # Create workflow
+        _add_workflow(
+            str(tmp_domain), "task_lifecycle", "test",
+            {
+                "description": "Task lifecycle",
+                "initial": "open",
+                "states": {
+                    "open": {"label": "Open", "category": "open"},
+                    "done": {"label": "Done", "category": "closed", "terminal": True},
+                },
+                "transitions": {"open": ["done"]},
+            },
+        )
+
+        # Create entity with state machine
+        _add_entity(
+            str(tmp_domain), "task", "test", "A task",
+            fields={
+                "title": {"type": "string", "required": True},
+                "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+            },
+            state_machine="workflow/test/task_lifecycle",
+        )
+
+        # Validate
+        result = _validate(str(tmp_domain))
+        assert "error" not in result.lower() or "0 error" in result.lower()
+
+        # Compile
+        result = _compile(str(tmp_domain))
+        assert "task" in result.lower()
+
+        # Generate
+        output = tmp_path / "output"
+        output.mkdir()
+        result = _generate(str(tmp_domain), str(output), ["fastapi-prod"])
+        assert "generated" in result.lower()
+        assert (output / "backend" / "app.py").exists()
