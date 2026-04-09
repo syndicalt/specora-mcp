@@ -57,6 +57,36 @@ class TestAddEntity:
         assert (tmp_domain / "pages" / "customers.contract.yaml").exists()
 
 
+class TestValidate:
+    def test_validate_valid_domain(self, tmp_domain):
+        from specora_mcp.server import _add_entity, _validate
+        _add_entity(str(tmp_domain), "task", "test", "A task",
+                     {"title": {"type": "string", "required": True}})
+        result = _validate(str(tmp_domain))
+        assert "valid" in result.lower() or "0 errors" in result.lower()
+
+
+class TestCompile:
+    def test_compile_returns_summary(self, tmp_domain):
+        from specora_mcp.server import _add_entity, _compile
+        _add_entity(str(tmp_domain), "task", "test", "A task",
+                     {"title": {"type": "string", "required": True}})
+        result = _compile(str(tmp_domain))
+        assert "task" in result.lower()
+
+
+class TestGenerate:
+    def test_generate_creates_output(self, tmp_domain, tmp_path):
+        from specora_mcp.server import _add_entity, _generate
+        _add_entity(str(tmp_domain), "task", "test", "A task",
+                     {"title": {"type": "string", "required": True}})
+        output = tmp_path / "output"
+        output.mkdir()
+        result = _generate(str(tmp_domain), str(output), ["fastapi-prod"])
+        assert "generated" in result.lower()
+        assert any(output.rglob("*.py"))
+
+
 class TestAddWorkflow:
     def test_creates_workflow(self, tmp_domain):
         from specora_mcp.server import _add_workflow
